@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Ziyue Xu (徐子越) · Chemospace</title>
+  <meta name="author" content="Ziyue Xu (徐子越)">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="plotly.min.js"></script>
+  <script defer src="atlas.js"></script>
+  <script defer src="structures.js"></script>
+  <script defer src="ancestors.js"></script>
+  <script defer src="timeline.js"></script>
+  <script defer src="plot.js"></script>
+  <script defer src="explorer.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="mark.svg" width="36" height="36" alt="">
+      <h1>by Ziyue Xu <span lang="zh-Hans">(徐子越)</span></h1>
+      <p class="affiliation">Department of Ocean Science, <span>the Hong Kong University</span> of Science and Technology.</p>
+    </div>
+    <nav aria-label="Space" id="spaces">
+      <button data-mode="current" class="active">Current space</button>
+      <button data-mode="ancestor">Ancestral space</button>
+      <button data-mode="time"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></svg>Time Machine</button>
+    </nav>
+    <div class="tools">
+      <button id="peaks" title="View the core structures of five density peaks">Peak structures</button>
+      <button id="themeToggle" class="icon" aria-label="Use light theme" title="Light theme">
+        <svg viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
+      </button>
+      <button id="export" class="accent"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside id="filters">
+      <div class="heading"><h2 id="filterTitle">Filters</h2><button class="text" id="reset">Reset</button></div>
+      <section id="current">
+        <label for="search">Find a taxon</label>
+        <div class="searchbox">
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+          <input type="search" id="search" placeholder="Species, family or order" autocomplete="off">
+        </div>
+        <div id="chosen" hidden></div>
+        <div id="matches" hidden></div>
+        <details id="browse"><summary>Taxonomic index <span id="indexCount"></span></summary><div id="tree"></div></details>
+        <div class="block" id="lineageBlock"><h3>Lineage</h3><div id="lineages"></div></div>
+        <div class="block"><label for="organ">Tissues / organs</label>
+          <select id="organ">
+            <option value="main">All tissues</option>
+            <option value="leaves">Leaves &amp; leaf-like tissues</option>
+            <option value="flowers">Flowers &amp; inflorescences</option>
+            <option value="fruits">Fruits &amp; seeds</option>
+            <option value="non_leaf">Non-leaf vegetative organs</option>
+          </select>
+        </div>
+        <div class="block"><div class="heading"><h3>Compound classes</h3><button class="text" id="clearClasses" hidden>Clear</button></div><div id="classes"></div></div>
+      </section>
+      <section id="ancestor" hidden>
+        <label for="level">Target level</label><select id="level"></select>
+        <label for="findNode">Find a target</label><input type="search" id="findNode" placeholder="Search by name">
+        <div id="nodes"></div>
+      </section>
+      <section id="time" hidden>
+        <label for="timeSlider">Observation time</label>
+        <div class="age"><strong id="age"></strong> Ma</div><p id="period"></p>
+        <input id="timeSlider" type="range" min="0" max="494" step="0.5" value="494" dir="rtl">
+        <div class="ends"><span>494 Ma</span><span>Present</span></div>
+        <button id="play" class="accent">Play evolution</button>
+        <div class="block"><label for="timeClass">Compound class</label><select id="timeClass">
+          <option value="all">All compound classes</option><option value="aliphatic">Aliphatic</option>
+          <option value="aromatic">Aromatic</option><option value="terpenoid">Terpenoids</option>
+        </select></div>
+      </section>
+      <section class="block" id="surfaceOpts" hidden>
+        <h3>3D surface</h3>
+        <label class="check"><input type="checkbox" id="regions" checked>Class-colored regions</label>
+        <label class="check" id="scaleLabel"><input type="checkbox" id="shared">Shared height across lineages</label>
+      </section>
+    </aside>
+    <main>
+      <div class="chartHead">
+        <button class="icon" id="filterToggle" title="Toggle filters" aria-label="Toggle filters" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+        <div class="title"><h2 id="plotTitle">Plant chemospace</h2><div id="subtitle">Loading maps…</div></div>
+        <div class="switch" id="dimension"><button data-dim="2d">2D</button><button data-dim="3d" class="active">3D</button></div>
+        <button class="icon" id="detailToggle" title="Toggle details" aria-label="Toggle details" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+      </div>
+      <div id="canvas">
+        <div id="plot"></div>
+        <div id="notice" role="status" hidden></div>
+        <div id="navigation">
+          <button class="icon" id="plus" aria-label="Zoom in" title="Zoom in">+</button>
+          <button class="icon" id="minus" aria-label="Zoom out" title="Zoom out">−</button>
+          <button class="icon" id="home" aria-label="Reset camera" title="Reset camera"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+        </div>
+      </div>
+      <div class="chartFoot"><div id="legend"></div><span id="hint"></span></div>
+    </main>
+    <aside id="details"><div id="overview"></div><div id="cards"></div></aside>
+  </div>
+  <div id="tooltip" hidden></div>
+  <dialog id="dialog" aria-labelledby="dialogTitle"><div class="heading"><h2 id="dialogTitle"></h2><button class="icon" id="close" aria-label="Close">×</button></div><div id="dialogBody"></div></dialog>
+  <noscript>This explorer needs JavaScript to draw the maps.</noscript>
+</body>
+</html>
