@@ -174,3 +174,4 @@ dialog.gallery{width:min(990px,94vw)}
 }
 .blockLink{margin-top:18px;color:var(--accent);font-size:12px}
 #cards .block:has(+.molecule){margin-bottom:10px}
+

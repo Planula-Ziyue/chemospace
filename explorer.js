@@ -472,3 +472,4 @@ document.documentElement.classList.toggle('day',params.get('theme')==='day');
 for(const k of (params.get('classes')||'').split(','))if(classes.has(k)||majors.includes(k))filters.add(k);
 if(params.get('taxon'))selection=makeIndex().entries.find(e=>e.name===params.get('taxon')&&e.kind===params.get('kind'))||null;
 render();
+

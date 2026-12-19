@@ -188,3 +188,4 @@ $('plus').onclick=()=>zoom(.8);
 $('minus').onclick=()=>zoom(1.25);
 $('home').onclick=()=>{viewVersion++;draw(lastPlot)};
 new ResizeObserver(()=>{if(graph.data && graph.clientWidth)Plotly.Plots.resize(graph).catch(()=>{});}).observe($('canvas'));
+
