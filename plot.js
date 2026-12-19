@@ -136,11 +136,15 @@ async function paint() {
       const base={visible:false,showspikes:false,autorange:false,showgrid:false,zeroline:false};
       const xaxis={...base,range:range(axes.x)},yaxis={...base,range:range(axes.y)};
       const revision=[mode,dim,organ,viewVersion].join('-');
+      // Keep the chosen angle through time frames, theme changes and class filters.
+      const previous=graph._fullLayout?.scene;
+      const activeCamera=d3 && previous?.uirevision===revision && previous._scene
+        ? previous._scene.getCamera() : startCamera;
       const layout={autosize:true,margin:{l:10,r:10,t:5,b:5},paper_bgcolor:bg,plot_bgcolor:bg,
         xaxis:{...xaxis,constrain:'domain'},yaxis:{...yaxis,scaleanchor:'x',scaleratio:1,constrain:'domain'},
-        showlegend:false,dragmode:d3?'orbit':'pan',hovermode:'closest',hoverdistance:10,uirevision:revision};
+        showlegend:false,dragmode:d3?'turntable':'pan',hovermode:'closest',hoverdistance:10,uirevision:revision};
       if(d3) layout.scene={xaxis,yaxis,zaxis:{...base,range:[0,limit*1.05]},bgcolor:bg,
-        camera:startCamera,aspectmode:'manual',aspectratio:{x:1,y:1,z:.5},uirevision:revision};
+        dragmode:'turntable',camera:activeCamera,aspectmode:'manual',aspectratio:{x:1,y:1,z:.5},uirevision:revision};
       await Plotly.react(graph,plots,layout,{displayModeBar:false,scrollZoom:true,doubleClick:'reset',responsive:true});
       if(d3 && /WebGL is not supported/i.test(graph.textContent)) {
         $('notice').textContent='3D requires WebGL. Switch to 2D to view the same map.';
@@ -168,7 +172,8 @@ function zoom(factor) {
   if(lastPlot.dim==='3d') {
     const cur=graph._fullLayout.scene._scene.getCamera();
     const next=structuredClone(cur);
-    for(const k of ['x','y','z']) next.eye[k]*=factor;
+    // Zoom along the viewing direction, including when the rotation center is offset.
+    for(const k of ['x','y','z']) next.eye[k]=cur.center[k]+(cur.eye[k]-cur.center[k])*factor;
     Plotly.relayout(graph,{'scene.camera':next});
   } else {
     const change={};
